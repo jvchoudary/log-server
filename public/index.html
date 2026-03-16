@@ -50,24 +50,24 @@
     let allLogs = [];
     let currentPage = 1;
 
-    function formatTimestamp(line) {
+    function formatLogLine(line) {
+      // Split into timestamp + rest
       const parts = line.split(" ");
-      const timestampStr = parts[0] + " " + parts[1]; // "2026-03-16 20:30:00"
-      const tz = parts[2]; // "EDT"
+      const rawTimestamp = parts[0]; // "2026-03-16T14:21:56,344"
+      const level = parts[1];        // "DEBUG"
+      const message = parts.slice(2).join(" ");
 
-      let date;
-      try {
-        // Always treat as EDT (UTC-4)
-        date = new Date(timestampStr + " GMT-0400");
+      // Replace comma with dot for milliseconds
+      const normalized = rawTimestamp.replace(",", ".");
 
-        // Convert to browser local time
-        const localTime = date.toLocaleString();
+      // Always treat as EDT (UTC-4)
+      const date = new Date(normalized + " GMT-0400");
 
-        // Rebuild line with converted timestamp
-        return `[${localTime}] ${parts.slice(3).join(" ")}`;
-      } catch (e) {
-        return line; // fallback if parsing fails
-      }
+      // Convert to browser local time
+      const localTime = date.toLocaleString();
+
+      // Return formatted log line
+      return `[${localTime}] ${level} ${message}`;
     }
 
     socket.on("log", (line) => {
@@ -96,7 +96,7 @@
         let level = "INFO";
         if (line.includes("ERROR")) level = "ERROR";
         else if (line.includes("WARN")) level = "WARN";
-        const formatted = formatTimestamp(line);
+        const formatted = formatLogLine(line);
         return `<div class="${level}">${formatted}</div>`;
       }).join("");
 
