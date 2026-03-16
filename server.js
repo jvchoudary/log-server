@@ -30,6 +30,6 @@ tail.on("line", (line) => {
   io.emit("log", line);
 });
 
-server.listen(3000, () => {
-  console.log("Log viewer running at http://localhost:3000");
+server.listen(3012, () => {
+  console.log("Log viewer running at http://localhost:3012");
 });

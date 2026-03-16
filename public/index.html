@@ -47,7 +47,7 @@
       const message = parts.slice(2).join(" ");
 
       // Normalize timestamp
-      const normalized = rawTimestamp.replace(",", ".");
+      const normalized = rawTimestamp.replace(",", ".").replace("T", " ");
       const date = new Date(normalized + " GMT-0400"); // EDT offset
       const localTime = date.toLocaleString();
 
