@@ -10,7 +10,7 @@ const io = new Server(server);
 
 app.use(express.static('public'));
 
-const tail = new Tail(path.join(__dirname, '/home/tricon/builds/logs/emaailblast-service.log'));
+const tail = new Tail(path.join(__dirname, '/home/tricon/logs/emailblast-service/emailblast-service.out'));
 
 tail.on("line", (data) => {
   io.emit("log", data); // broadcast new log line
