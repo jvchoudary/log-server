@@ -58,7 +58,7 @@
       const message = parts.slice(2).join(" ");
 
       // Replace comma with dot for milliseconds
-      const normalized = rawTimestamp.replace(",", ".");
+      const normalized = rawTimestamp.replace(",", ".").replace("T", " ");
 
       // Always treat as EDT (UTC-4)
       const date = new Date(normalized + " GMT-0400");
