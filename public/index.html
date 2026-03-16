@@ -50,6 +50,26 @@
     let allLogs = [];
     let currentPage = 1;
 
+    function formatTimestamp(line) {
+      const parts = line.split(" ");
+      const timestampStr = parts[0] + " " + parts[1]; // "2026-03-16 20:30:00"
+      const tz = parts[2]; // "EDT"
+
+      let date;
+      try {
+        // Always treat as EDT (UTC-4)
+        date = new Date(timestampStr + " GMT-0400");
+
+        // Convert to browser local time
+        const localTime = date.toLocaleString();
+
+        // Rebuild line with converted timestamp
+        return `[${localTime}] ${parts.slice(3).join(" ")}`;
+      } catch (e) {
+        return line; // fallback if parsing fails
+      }
+    }
+
     socket.on("log", (line) => {
       allLogs.push(line);
       renderLogs();
@@ -76,7 +96,8 @@
         let level = "INFO";
         if (line.includes("ERROR")) level = "ERROR";
         else if (line.includes("WARN")) level = "WARN";
-        return `<div class="${level}">${line}</div>`;
+        const formatted = formatTimestamp(line);
+        return `<div class="${level}">${formatted}</div>`;
       }).join("");
 
       pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;

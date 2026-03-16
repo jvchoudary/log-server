@@ -1,6 +1,7 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
+const fs = require('fs');
 const Tail = require('tail').Tail;
 const path = require('path');
 
@@ -19,9 +20,9 @@ app.get('/logs/all', (req, res) => {
   });
 });
 
-const tail = new Tail(path.join(__dirname, logFile);
+const tail = new Tail(logFile);
 tail.on("line", (data) => {
-  io.emit("log", data); // broadcast new log line
+  io.emit("log", data);
 });
 
 tail.on("error", (error) => {
