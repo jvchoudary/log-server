@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Live Log Dashboard</title>
+  <style>
+    body { font-family: monospace; background: #111; color: #eee; }
+    #logs { max-height: 400px; overflow-y: auto; border: 1px solid #444; padding: 10px; }
+    .INFO { color: #0f0; }
+    .WARN { color: #ff0; }
+    .ERROR { color: #f00; }
+    .controls { margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <h2>Live Log Dashboard</h2>
+  <div class="controls">
+    <label>Filter: 
+      <select id="filter">
+        <option value="ALL">ALL</option>
+        <option value="INFO">INFO</option>
+        <option value="WARN">WARN</option>
+        <option value="ERROR">ERROR</option>
+      </select>
+    </label>
+    <label>Search: 
+      <input type="text" id="search" placeholder="keyword">
+    </label>
+    <label>Page Size: 
+      <input type="number" id="pageSize" value="20" min="5" max="100">
+    </label>
+  </div>
+  <div id="logs"></div>
+  <div class="pagination">
+    <button id="prev">Prev</button>
+    <span id="pageInfo"></span>
+    <button id="next">Next</button>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const logsDiv = document.getElementById('logs');
+    const filterSelect = document.getElementById('filter');
+    const searchInput = document.getElementById('search');
+    const pageSizeInput = document.getElementById('pageSize');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const pageInfo = document.getElementById('pageInfo');
+
+    let allLogs = [];
+    let currentPage = 1;
+
+    socket.on("log", (line) => {
+      allLogs.push(line);
+      renderLogs();
+    });
+
+    function renderLogs() {
+      const filter = filterSelect.value;
+      const search = searchInput.value.toLowerCase();
+      const pageSize = parseInt(pageSizeInput.value, 10);
+
+      let filtered = allLogs.filter(line => {
+        if (filter !== "ALL" && !line.includes(filter)) return false;
+        if (search && !line.toLowerCase().includes(search)) return false;
+        return true;
+      });
+
+      const totalPages = Math.ceil(filtered.length / pageSize);
+      if (currentPage > totalPages) currentPage = totalPages || 1;
+
+      const start = (currentPage - 1) * pageSize;
+      const pageLogs = filtered.slice(start, start + pageSize);
+
+      logsDiv.innerHTML = pageLogs.map(line => {
+        let level = "INFO";
+        if (line.includes("ERROR")) level = "ERROR";
+        else if (line.includes("WARN")) level = "WARN";
+        return `<div class="${level}">${line}</div>`;
+      }).join("");
+
+      pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+    }
+
+    filterSelect.addEventListener('change', renderLogs);
+    searchInput.addEventListener('input', renderLogs);
+    pageSizeInput.addEventListener('change', renderLogs);
+    prevBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderLogs(); } });
+    nextBtn.addEventListener('click', () => { currentPage++; renderLogs(); });
+  </script>
+</body>
+</html>
