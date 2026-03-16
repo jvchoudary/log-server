@@ -2,33 +2,34 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const fs = require('fs');
-const Tail = require('tail').Tail;
 const path = require('path');
+const Tail = require('tail').Tail;
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-app.use(express.static('public'));
-
 const logFile = path.join(__dirname, '../../logs/emailblast-service/emailblast-service.out');
 
-app.get('/logs/all', (req, res) => {
+// Serve static frontend
+app.use(express.static('public'));
+
+// Send all logs when client connects
+io.on('connection', (socket) => {
   fs.readFile(logFile, 'utf8', (err, data) => {
-    if (err) return res.status(500).send('Error reading logs');
-    res.type('text/plain').send(data);
+    if (!err) {
+      const lines = data.split('\n').filter(line => line.trim() !== '');
+      socket.emit('allLogs', lines);
+    }
   });
 });
 
+// Tail logs and push new lines
 const tail = new Tail(logFile);
-tail.on("line", (data) => {
-  io.emit("log", data);
+tail.on("line", (line) => {
+  io.emit("log", line);
 });
 
-tail.on("error", (error) => {
-  console.error("Tail error:", error);
-});
-
-server.listen(3012, () => {
-  console.log("Dashboard running at http://localhost:3012");
+server.listen(3000, () => {
+  console.log("Log viewer running at http://localhost:3000");
 });
